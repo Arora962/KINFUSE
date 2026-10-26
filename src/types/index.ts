@@ -12,4 +12,5 @@ export interface RoadSenseEvent {
   distance_cm: number;
   jerk: number;
   location: Location | null;
+  place?: string; // demo only: readable location name
 }

@@ -1,136 +1,94 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  StatusBar,
-  SafeAreaView,
-  TouchableOpacity,
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, StatusBar } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import TabBar, { Tab } from '../components/TabBar';
-import SimulateButton from '../components/SimulateButton';
+import DashboardScreen from './DashboardScreen';
 import MapScreen from './MapScreen';
 import EventsScreen from './EventsScreen';
+import InsightsScreen from './InsightsScreen';
+import DeviceScreen from './DeviceScreen';
+import EventDetailModal from './EventDetailModal';
 import { RoadSenseEvent } from '../types';
-import { ENDPOINTS } from '../config/api';
+import { MOCK_EVENTS, createSimulatedEvent } from '../data/mockData';
+import { colors } from '../theme';
 
-const REFRESH_MS = 15000;
+const TITLES: Record<Tab, { title: string; sub: string }> = {
+  home: { title: 'RoadSense AI ⚡', sub: 'Near-Miss Detection' },
+  map: { title: 'Hotspot Map', sub: 'Where near-misses happen' },
+  events: { title: 'Recent Events', sub: 'Detected by your device' },
+  insights: { title: 'Insights', sub: 'Trends & analytics' },
+  device: { title: 'My Device', sub: 'Sensors & settings' },
+};
 
 const HomeScreen: React.FC = () => {
-  const [tab, setTab] = useState<Tab>('map');
-  const [events, setEvents] = useState<RoadSenseEvent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [tab, setTab] = useState<Tab>('home');
+  // ✅ Starts with hardcoded data. No fetch(), no backend, no setInterval.
+  const [events, setEvents] = useState<RoadSenseEvent[]>(MOCK_EVENTS);
+  const [selected, setSelected] = useState<RoadSenseEvent | null>(null);
 
-  const fetchEvents = useCallback(async () => {
-    try {
-      const res = await fetch(ENDPOINTS.events);
-      if (!res.ok) throw new Error(`Server error ${res.status}`);
-      setEvents(await res.json());
-      setError(null);
-    } catch (err: any) {
-      setError(err?.message || 'Network error');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchEvents();
-  }, [fetchEvents]);
-
-  useEffect(() => {
-    timer.current = setInterval(fetchEvents, REFRESH_MS);
-    return () => {
-      if (timer.current) clearInterval(timer.current);
-    };
-  }, [fetchEvents]);
-
-  const refresh = useCallback(() => {
-    setLoading(true);
-    fetchEvents();
-  }, [fetchEvents]);
-
+  // ✅ Replaces POST /api/simulate: just adds a fake event locally
   const simulate = async () => {
-    const res = await fetch(ENDPOINTS.simulate, { method: 'POST' });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error || `Server error ${res.status}`);
-    }
-    fetchEvents();
+    await new Promise<void>((r) => setTimeout(r, 900));
+    setEvents((prev) => [createSimulatedEvent(), ...prev]);
   };
+
+  const t = TITLES[tab];
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor="#0D1117" />
-      <View style={styles.root}>
-        <View style={styles.header}>
-          <View>
-            <View style={styles.titleRow}>
-              <Text style={styles.title}>RoadSense AI</Text>
-              <Text style={styles.bolt}>⚡</Text>
-            </View>
-            <Text style={styles.sub}>Near-Miss Detection</Text>
-          </View>
-          <TouchableOpacity onPress={refresh} style={styles.refreshBtn}>
-            <Text style={styles.refreshIcon}>↻</Text>
-          </TouchableOpacity>
+      <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.title}>{t.title}</Text>
+          <Text style={styles.sub}>{t.sub}</Text>
         </View>
-
-        {error && (
-          <View style={styles.errBar}>
-            <Text style={styles.errText}>⚠ {error}</Text>
-          </View>
-        )}
-
-        <View style={styles.content}>
-          {tab === 'map' ? (
-            <MapScreen events={events} loading={loading} />
-          ) : (
-            <EventsScreen events={events} loading={loading} onRefresh={refresh} />
-          )}
-        </View>
-
-        <View style={styles.bottom}>
-          <SimulateButton onSimulate={simulate} />
-          <TabBar activeTab={tab} onTabChange={setTab} />
+        <View style={styles.demoPill}>
+          <Text style={styles.demoText}>● DEMO</Text>
         </View>
       </View>
+
+      <View style={{ flex: 1 }}>
+        {tab === 'home' && (
+          <DashboardScreen
+            events={events}
+            onSimulate={simulate}
+            onOpenEvent={setSelected}
+            onSeeAll={() => setTab('events')}
+          />
+        )}
+        {tab === 'map' && <MapScreen events={events} />}
+        {tab === 'events' && <EventsScreen events={events} onOpenEvent={setSelected} />}
+        {tab === 'insights' && <InsightsScreen events={events} />}
+        {tab === 'device' && <DeviceScreen />}
+      </View>
+
+      <TabBar activeTab={tab} onTabChange={setTab} />
+      <EventDetailModal event={selected} onClose={() => setSelected(null)} />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0D1117' },
-  root: { flex: 1, backgroundColor: '#0D1117' },
+  safe: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
-    backgroundColor: '#0D1117',
+    paddingTop: 10,
+    paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#21262D',
+    borderBottomColor: colors.border,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
-  title: { color: '#E6EDF3', fontSize: 22, fontWeight: '700', letterSpacing: 0.5 },
-  bolt: { fontSize: 22, marginLeft: 6 },
-  sub: { color: '#8B949E', fontSize: 13, marginTop: 2, letterSpacing: 0.3 },
-  refreshBtn: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: '#21262D',
-    justifyContent: 'center', alignItems: 'center',
+  title: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 0.3 },
+  sub: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  demoPill: {
+    backgroundColor: 'rgba(255,176,32,0.14)',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
-  refreshIcon: { color: '#E6EDF3', fontSize: 20 },
-  errBar: {
-    backgroundColor: '#3D1A1A', paddingVertical: 8, paddingHorizontal: 16,
-    borderBottomWidth: 1, borderBottomColor: '#581C1C',
-  },
-  errText: { color: '#FF6B6B', fontSize: 13 },
-  content: { flex: 1 },
-  bottom: { backgroundColor: '#0D1117', borderTopWidth: 1, borderTopColor: '#21262D' },
+  demoText: { color: colors.amber, fontSize: 11, fontWeight: '800' },
 });
 
 export default HomeScreen;

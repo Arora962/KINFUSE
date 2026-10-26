@@ -1,35 +1,32 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
+import { severityColor } from '../theme';
 
 interface Props {
   severity: number;
+  size?: number;
 }
 
-const severityColor = (s: number): string => {
-  if (s <= 2) return '#00CC66';
-  if (s === 3) return '#FFA500';
-  return '#FF3333';
+const SeverityBadge: React.FC<Props> = ({ severity, size = 34 }) => {
+  const c = severityColor(severity);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: c + '26',
+        borderWidth: 2,
+        borderColor: c,
+        justifyContent: 'center',
+        alignItems: 'center',
+      }}
+    >
+      <Text style={{ color: c, fontWeight: '800', fontSize: size * 0.42 }}>
+        {severity}
+      </Text>
+    </View>
+  );
 };
-
-const SeverityBadge: React.FC<Props> = ({ severity }) => (
-  <View style={[styles.badge, { backgroundColor: severityColor(severity) }]}>
-    <Text style={styles.text}>{severity}</Text>
-  </View>
-);
-
-const styles = StyleSheet.create({
-  badge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  text: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-});
 
 export default SeverityBadge;

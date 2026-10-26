@@ -1,121 +1,82 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { RoadSenseEvent } from '../types';
 import SeverityBadge from './SeverityBadge';
+import {
+  colors,
+  severityColor,
+  severityLabel,
+  classIcon,
+  classLabel,
+  timeAgo,
+} from '../theme';
 
 interface Props {
   event: RoadSenseEvent;
+  onPress: (e: RoadSenseEvent) => void;
 }
 
-const timeAgo = (ts: number): string => {
-  const s = Math.floor(Date.now() / 1000) - ts;
-  if (s < 60) return 'just now';
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  return `${h}h ago`;
-};
-
-const EventCard: React.FC<Props> = ({ event }) => {
-  const [expanded, setExpanded] = useState(false);
-
+const EventCard: React.FC<Props> = ({ event, onPress }) => {
+  const c = severityColor(event.severity);
   return (
     <TouchableOpacity
       style={styles.card}
-      onPress={() => setExpanded((e) => !e)}
-      activeOpacity={0.7}
+      activeOpacity={0.75}
+      onPress={() => onPress(event)}
     >
-      <View style={styles.row}>
-        <SeverityBadge severity={event.severity} />
-        <View style={styles.info}>
-          <Text style={styles.objectClass}>
-            {event.object_class === 'none' ? 'Unknown' : event.object_class}
-          </Text>
-          <Text style={styles.meta}>
-            {event.distance_cm.toFixed(1)} cm · {timeAgo(event.timestamp)}
-          </Text>
-        </View>
+      <View style={[styles.iconTile, { backgroundColor: c + '1F' }]}>
+        <Text style={styles.icon}>{classIcon(event.object_class)}</Text>
       </View>
-
-      {expanded && (
-        <View style={styles.details}>
-          <DetailRow label="Jerk" value={`${event.jerk.toFixed(2)} m/s³`} />
-          <DetailRow label="Distance" value={`${event.distance_cm.toFixed(1)} cm`} />
-          {event.location ? (
-            <>
-              <DetailRow
-                label="Location"
-                value={`${event.location.lat.toFixed(4)}, ${event.location.lon.toFixed(4)}`}
-              />
-              <DetailRow
-                label="Speed"
-                value={`${event.location.speed_kmph.toFixed(1)} km/h`}
-              />
-            </>
-          ) : (
-            <DetailRow label="Location" value="No GPS fix" />
-          )}
-          <DetailRow label="Event ID" value={event.eventId.slice(0, 8) + '…'} />
-        </View>
-      )}
+      <View style={styles.info}>
+        <Text style={styles.title}>{classLabel(event.object_class)}</Text>
+        <Text style={styles.place} numberOfLines={1}>
+          📍 {event.place ?? (event.location ? 'GPS location' : 'No GPS fix')}
+        </Text>
+        <Text style={styles.meta}>
+          {event.distance_cm.toFixed(1)} cm · {timeAgo(event.timestamp)}
+        </Text>
+      </View>
+      <View style={styles.right}>
+        <SeverityBadge severity={event.severity} />
+        <Text style={[styles.sevLabel, { color: c }]}>
+          {severityLabel(event.severity)}
+        </Text>
+      </View>
     </TouchableOpacity>
   );
 };
 
-const DetailRow: React.FC<{ label: string; value: string }> = ({
-  label,
-  value,
-}) => (
-  <Text style={styles.detailText}>
-    <Text style={styles.detailLabel}>{label}: </Text>
-    {value}
-  </Text>
-);
-
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#161B22',
-    borderRadius: 12,
-    padding: 16,
-    marginHorizontal: 16,
-    marginVertical: 6,
-    borderWidth: 1,
-    borderColor: '#30363D',
-  },
-  row: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    marginHorizontal: 16,
+    marginVertical: 5,
   },
-  info: {
-    marginLeft: 12,
-    flex: 1,
+  iconTile: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  objectClass: {
-    color: '#E6EDF3',
+  icon: { fontSize: 24 },
+  info: { flex: 1, marginLeft: 12 },
+  title: {
+    color: colors.text,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     textTransform: 'capitalize',
   },
-  meta: {
-    color: '#8B949E',
-    fontSize: 13,
-    marginTop: 2,
-  },
-  details: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#30363D',
-  },
-  detailText: {
-    color: '#C9D1D9',
-    fontSize: 13,
-    marginBottom: 4,
-  },
-  detailLabel: {
-    color: '#8B949E',
-    fontWeight: '600',
-  },
+  place: { color: colors.muted, fontSize: 12.5, marginTop: 2 },
+  meta: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  right: { alignItems: 'center', marginLeft: 8 },
+  sevLabel: { fontSize: 11, fontWeight: '700', marginTop: 4 },
 });
 
 export default EventCard;

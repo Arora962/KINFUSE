@@ -1,89 +1,100 @@
-import React from 'react';
-import {
-  View,
-  FlatList,
-  Text,
-  StyleSheet,
-  RefreshControl,
-  ActivityIndicator,
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, FlatList, Text, StyleSheet, RefreshControl, TouchableOpacity } from 'react-native';
 import { RoadSenseEvent } from '../types';
 import EventCard from '../components/EventCard';
+import { colors } from '../theme';
 
 interface Props {
   events: RoadSenseEvent[];
-  loading: boolean;
-  onRefresh: () => void;
+  onOpenEvent: (e: RoadSenseEvent) => void;
 }
 
-const EventsScreen: React.FC<Props> = ({ events, loading, onRefresh }) => {
-  const sorted = [...events].sort((a, b) => b.timestamp - a.timestamp);
+type Filter = 'all' | 'high' | 'medium' | 'low';
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'high', label: 'High' },
+  { key: 'medium', label: 'Medium' },
+  { key: 'low', label: 'Low' },
+];
 
-  if (loading && events.length === 0) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color="#238636" size="large" />
-        <Text style={styles.loadText}>Loading events…</Text>
-      </View>
-    );
-  }
+const match = (f: Filter, s: number) =>
+  f === 'all' || (f === 'high' && s >= 4) || (f === 'medium' && s === 3) || (f === 'low' && s <= 2);
 
-  if (events.length === 0) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.emptyTitle}>No events yet</Text>
-        <Text style={styles.emptySub}>
-          Tap "Simulate Near Miss" to create one
-        </Text>
-      </View>
-    );
-  }
+const EventsScreen: React.FC<Props> = ({ events, onOpenEvent }) => {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const data = [...events]
+    .filter((e) => match(filter, e.severity))
+    .sort((a, b) => b.timestamp - a.timestamp);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 800); // fake refresh
+  };
 
   return (
     <View style={styles.container}>
+      <View style={styles.chips}>
+        {FILTERS.map((f) => (
+          <TouchableOpacity
+            key={f.key}
+            style={[styles.chip, filter === f.key && styles.chipActive]}
+            onPress={() => setFilter(f.key)}
+          >
+            <Text style={[styles.chipText, filter === f.key && styles.chipTextActive]}>
+              {f.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+        <Text style={styles.count}>{data.length} events</Text>
+      </View>
+
       <FlatList
-        data={sorted}
+        data={data}
         keyExtractor={(item) => item.eventId}
-        renderItem={({ item }) => <EventCard event={item} />}
+        renderItem={({ item }) => <EventCard event={item} onPress={onOpenEvent} />}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
+            refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#238636"
-            colors={['#238636']}
-            progressBackgroundColor="#161B22"
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+            progressBackgroundColor={colors.surface}
           />
         }
-        contentContainerStyle={styles.list}
+        contentContainerStyle={{ paddingBottom: 20 }}
         showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>No events in this category</Text>
+            <Text style={styles.emptySub}>Try a different filter</Text>
+          </View>
+        }
       />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D1117' },
-  list: { paddingVertical: 8 },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#0D1117',
-    paddingHorizontal: 32,
+  container: { flex: 1, backgroundColor: colors.bg },
+  chips: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginRight: 8,
   },
-  loadText: { color: '#8B949E', marginTop: 12, fontSize: 14 },
-  emptyTitle: {
-    color: '#E6EDF3',
-    fontSize: 18,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  emptySub: {
-    color: '#8B949E',
-    fontSize: 14,
-    marginTop: 8,
-    textAlign: 'center',
-  },
+  chipActive: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+  chipText: { color: colors.muted, fontWeight: '600', fontSize: 13 },
+  chipTextActive: { color: colors.accent },
+  count: { marginLeft: 'auto', color: colors.muted, fontSize: 12.5 },
+  empty: { alignItems: 'center', marginTop: 60 },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  emptySub: { color: colors.muted, fontSize: 13, marginTop: 4 },
 });
 
 export default EventsScreen;
