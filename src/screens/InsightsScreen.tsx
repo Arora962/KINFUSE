@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { RoadSenseEvent } from '../types';
 import { WEEKLY } from '../data/mockData';
-import { colors, card, severityColor, classIcon, classLabel } from '../theme';
+import Icon from '../components/Icon';
+import { Palette, useTheme, cardStyle, severityColor, classIcon, classLabel } from '../theme';
 
 const InsightsScreen: React.FC<{ events: RoadSenseEvent[] }> = ({ events }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const maxWeek = Math.max(...WEEKLY.map((w) => w.n));
 
   const classes = ['pedestrian', 'two-wheeler', 'vehicle', 'none'].map((c) => ({
@@ -26,9 +30,13 @@ const InsightsScreen: React.FC<{ events: RoadSenseEvent[] }> = ({ events }) => {
   const top = Object.entries(placeCount).sort((a, b) => b[1] - a[1]).slice(0, 4);
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={{ padding: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={{ padding: 16, paddingBottom: 30 }}
+      showsVerticalScrollIndicator={false}
+    >
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>This Week</Text>
+        <Text style={styles.cardTitle}>This week</Text>
         <Text style={styles.cardSub}>Near-miss events per day</Text>
         <View style={styles.barsRow}>
           {WEEKLY.map((w) => (
@@ -38,7 +46,7 @@ const InsightsScreen: React.FC<{ events: RoadSenseEvent[] }> = ({ events }) => {
                 style={{
                   height: (w.n / maxWeek) * 100,
                   width: 22,
-                  borderRadius: 6,
+                  borderRadius: 5,
                   backgroundColor: w.n === maxWeek ? colors.red : colors.accent,
                 }}
               />
@@ -49,7 +57,7 @@ const InsightsScreen: React.FC<{ events: RoadSenseEvent[] }> = ({ events }) => {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Severity Distribution</Text>
+        <Text style={styles.cardTitle}>Severity distribution</Text>
         <View style={styles.barsRow}>
           {sev.map((x) => (
             <View key={x.s} style={styles.barCol}>
@@ -58,8 +66,8 @@ const InsightsScreen: React.FC<{ events: RoadSenseEvent[] }> = ({ events }) => {
                 style={{
                   height: Math.max(6, (x.n / maxSev) * 80),
                   width: 30,
-                  borderRadius: 6,
-                  backgroundColor: severityColor(x.s),
+                  borderRadius: 5,
+                  backgroundColor: severityColor(x.s, colors),
                 }}
               />
               <Text style={styles.barLabel}>Lv {x.s}</Text>
@@ -69,19 +77,20 @@ const InsightsScreen: React.FC<{ events: RoadSenseEvent[] }> = ({ events }) => {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Objects Involved</Text>
+        <Text style={styles.cardTitle}>Objects involved</Text>
         {classes.map((x) => (
           <View key={x.c} style={styles.hRow}>
-            <Text style={styles.hLabel}>
-              {classIcon(x.c)} {classLabel(x.c)}
-            </Text>
+            <View style={styles.hLabelWrap}>
+              <Icon name={classIcon(x.c)} size={16} color={colors.muted} />
+              <Text style={styles.hLabel}>{classLabel(x.c)}</Text>
+            </View>
             <View style={styles.hTrack}>
               <View
                 style={{
                   width: `${(x.n / maxClass) * 100}%` as `${number}%`,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: colors.blue,
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor: colors.accent,
                 }}
               />
             </View>
@@ -91,7 +100,7 @@ const InsightsScreen: React.FC<{ events: RoadSenseEvent[] }> = ({ events }) => {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Top Hotspots</Text>
+        <Text style={styles.cardTitle}>Top hotspots</Text>
         {top.map(([name, n], i) => (
           <View key={name} style={styles.spotRow}>
             <View style={styles.rank}>
@@ -106,24 +115,26 @@ const InsightsScreen: React.FC<{ events: RoadSenseEvent[] }> = ({ events }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  card: { ...card, marginBottom: 14 },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
-  cardSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  barsRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', marginTop: 16, minHeight: 140 },
-  barCol: { alignItems: 'center', justifyContent: 'flex-end' },
-  barVal: { color: colors.muted, fontSize: 11, marginBottom: 4, fontWeight: '600' },
-  barLabel: { color: colors.muted, fontSize: 11, marginTop: 6 },
-  hRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
-  hLabel: { color: colors.text, width: 130, fontSize: 13, textTransform: 'capitalize' },
-  hTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt },
-  hVal: { color: colors.muted, width: 28, textAlign: 'right', fontSize: 13, fontWeight: '700' },
-  spotRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
-  rank: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accentSoft, justifyContent: 'center', alignItems: 'center' },
-  rankText: { color: colors.accent, fontWeight: '800', fontSize: 12 },
-  spotName: { color: colors.text, fontSize: 14, fontWeight: '600', marginLeft: 12, flex: 1 },
-  spotCount: { color: colors.muted, fontSize: 12.5 },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.bg },
+    card: { ...cardStyle(c), marginBottom: 12 },
+    cardTitle: { color: c.text, fontSize: 15.5, fontWeight: '600' },
+    cardSub: { color: c.muted, fontSize: 12, marginTop: 2 },
+    barsRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', marginTop: 16, minHeight: 140 },
+    barCol: { alignItems: 'center', justifyContent: 'flex-end' },
+    barVal: { color: c.muted, fontSize: 11, marginBottom: 4, fontWeight: '500' },
+    barLabel: { color: c.muted, fontSize: 11, marginTop: 6 },
+    hRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
+    hLabelWrap: { flexDirection: 'row', alignItems: 'center', width: 130, gap: 8 },
+    hLabel: { color: c.text, fontSize: 13, textTransform: 'capitalize' },
+    hTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.surfaceAlt },
+    hVal: { color: c.muted, width: 28, textAlign: 'right', fontSize: 13, fontWeight: '600' },
+    spotRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
+    rank: { width: 26, height: 26, borderRadius: 8, backgroundColor: c.accentSoft, justifyContent: 'center', alignItems: 'center' },
+    rankText: { color: c.accent, fontWeight: '700', fontSize: 12 },
+    spotName: { color: c.text, fontSize: 14, fontWeight: '500', marginLeft: 12, flex: 1 },
+    spotCount: { color: c.muted, fontSize: 12.5 },
+  });
 
 export default InsightsScreen;

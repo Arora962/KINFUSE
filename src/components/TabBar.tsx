@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors } from '../theme';
+import Icon, { IconName } from './Icon';
+import { Palette, useTheme } from '../theme';
 
 export type Tab = 'home' | 'map' | 'events' | 'insights' | 'device';
 
-const TABS: { key: Tab; label: string; icon: string }[] = [
-  { key: 'home', label: 'Home', icon: '🏠' },
-  { key: 'map', label: 'Map', icon: '🗺️' },
-  { key: 'events', label: 'Events', icon: '📋' },
-  { key: 'insights', label: 'Insights', icon: '📊' },
-  { key: 'device', label: 'Device', icon: '📡' },
+const TABS: { key: Tab; label: string; icon: IconName }[] = [
+  { key: 'home', label: 'Home', icon: 'home' },
+  { key: 'map', label: 'Map', icon: 'map' },
+  { key: 'events', label: 'Events', icon: 'list' },
+  { key: 'insights', label: 'Insights', icon: 'chart' },
+  { key: 'device', label: 'Device', icon: 'radio' },
 ];
 
 interface Props {
@@ -17,48 +18,43 @@ interface Props {
   onTabChange: (tab: Tab) => void;
 }
 
-const TabBar: React.FC<Props> = ({ activeTab, onTabChange }) => (
-  <View style={styles.container}>
-    {TABS.map((t) => {
-      const active = t.key === activeTab;
-      return (
-        <TouchableOpacity
-          key={t.key}
-          style={styles.tab}
-          onPress={() => onTabChange(t.key)}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
-            <Text style={styles.icon}>{t.icon}</Text>
-          </View>
-          <Text style={[styles.label, active && styles.labelActive]}>{t.label}</Text>
-        </TouchableOpacity>
-      );
-    })}
-  </View>
-);
+const TabBar: React.FC<Props> = ({ activeTab, onTabChange }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 6,
-    paddingBottom: 6,
-  },
-  tab: { flex: 1, alignItems: 'center' },
-  iconWrap: {
-    width: 48,
-    height: 30,
-    borderRadius: 15,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  iconWrapActive: { backgroundColor: colors.accentSoft },
-  icon: { fontSize: 18 },
-  label: { color: colors.muted, fontSize: 11, fontWeight: '600', marginTop: 2 },
-  labelActive: { color: colors.accent },
-});
+  return (
+    <View style={styles.container}>
+      {TABS.map((t) => {
+        const active = t.key === activeTab;
+        const color = active ? colors.accent : colors.muted;
+        return (
+          <TouchableOpacity
+            key={t.key}
+            style={styles.tab}
+            onPress={() => onTabChange(t.key)}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.indicator, active && { backgroundColor: colors.accent }]} />
+            <Icon name={t.icon} size={22} color={color} strokeWidth={active ? 2.2 : 1.8} />
+            <Text style={[styles.label, { color }]}>{t.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+};
+
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      backgroundColor: c.surface,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
+    tab: { flex: 1, alignItems: 'center', paddingBottom: 8 },
+    indicator: { height: 3, width: 28, borderRadius: 2, marginBottom: 8, backgroundColor: 'transparent' },
+    label: { fontSize: 11, fontWeight: '600', marginTop: 4 },
+  });
 
 export default TabBar;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import TabBar, { Tab } from '../components/TabBar';
@@ -10,23 +10,26 @@ import DeviceScreen from './DeviceScreen';
 import EventDetailModal from './EventDetailModal';
 import { RoadSenseEvent } from '../types';
 import { MOCK_EVENTS, createSimulatedEvent } from '../data/mockData';
-import { colors } from '../theme';
+import { Palette, useTheme } from '../theme';
 
 const TITLES: Record<Tab, { title: string; sub: string }> = {
-  home: { title: 'RoadSense AI ⚡', sub: 'Near-Miss Detection' },
-  map: { title: 'Hotspot Map', sub: 'Where near-misses happen' },
-  events: { title: 'Recent Events', sub: 'Detected by your device' },
-  insights: { title: 'Insights', sub: 'Trends & analytics' },
-  device: { title: 'My Device', sub: 'Sensors & settings' },
+  home: { title: 'RoadSense AI', sub: 'Near-miss detection' },
+  map: { title: 'Hotspot map', sub: 'Where near-misses happen' },
+  events: { title: 'Recent events', sub: 'Detected by your device' },
+  insights: { title: 'Insights', sub: 'Trends and analytics' },
+  device: { title: 'My device', sub: 'Sensors and settings' },
 };
 
 const HomeScreen: React.FC = () => {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const [tab, setTab] = useState<Tab>('home');
-  // ✅ Starts with hardcoded data. No fetch(), no backend, no setInterval.
+  // Starts with hardcoded data. No fetch(), no backend, no setInterval.
   const [events, setEvents] = useState<RoadSenseEvent[]>(MOCK_EVENTS);
   const [selected, setSelected] = useState<RoadSenseEvent | null>(null);
 
-  // ✅ Replaces POST /api/simulate: just adds a fake event locally
+  // Replaces POST /api/simulate: just adds a fake event locally
   const simulate = async () => {
     await new Promise<void>((r) => setTimeout(r, 900));
     setEvents((prev) => [createSimulatedEvent(), ...prev]);
@@ -36,14 +39,17 @@ const HomeScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.bg}
+      />
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>{t.title}</Text>
           <Text style={styles.sub}>{t.sub}</Text>
         </View>
         <View style={styles.demoPill}>
-          <Text style={styles.demoText}>● DEMO</Text>
+          <Text style={styles.demoText}>Demo</Text>
         </View>
       </View>
 
@@ -68,27 +74,30 @@ const HomeScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 0.3 },
-  sub: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  demoPill: {
-    backgroundColor: 'rgba(255,176,32,0.14)',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  demoText: { color: colors.amber, fontSize: 11, fontWeight: '800' },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: c.surface },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingTop: 10,
+      paddingBottom: 12,
+      backgroundColor: c.surface,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    title: { color: c.text, fontSize: 20, fontWeight: '700' },
+    sub: { color: c.muted, fontSize: 13, marginTop: 2 },
+    demoPill: {
+      borderWidth: 1,
+      borderColor: c.amber,
+      borderRadius: 8,
+      paddingHorizontal: 9,
+      paddingVertical: 3,
+    },
+    demoText: { color: c.amber, fontSize: 11.5, fontWeight: '600' },
+  });
 
 export default HomeScreen;

@@ -1,4 +1,5 @@
 import { RoadSenseEvent } from '../types';
+import type { IconName } from '../components/Icon';
 
 const now = () => Math.floor(Date.now() / 1000);
 const ago = (min: number) => now() - min * 60;
@@ -64,15 +65,21 @@ export const WEEKLY = [
 ];
 
 // Hardcoded device info for Device screen (sample values)
-export const MOCK_DEVICE = {
+export const MOCK_DEVICE: {
+  name: string;
+  id: string;
+  battery: number;
+  lastSync: string;
+  sensors: { name: string; detail: string; icon: IconName; value: string }[];
+} = {
   name: 'RoadSense Node',
   id: 'RS-001',
   battery: 87,
   lastSync: 'just now',
   sensors: [
-    { name: 'Distance Sensor', detail: 'Obstacle ranging', icon: '📏', value: 'Simulated' },
-    { name: 'Motion Sensor (IMU)', detail: 'Jerk / braking detection', icon: '🎯', value: 'Simulated' },
-    { name: 'GPS Module', detail: 'Location & speed', icon: '🛰️', value: 'Simulated' },
-    { name: 'Wireless Link', detail: 'Device → Cloud', icon: '📶', value: 'Simulated' },
+    { name: 'Distance Sensor', detail: 'Obstacle ranging', icon: 'crosshair', value: 'Simulated' },
+    { name: 'Motion Sensor (IMU)', detail: 'Jerk / braking detection', icon: 'activity', value: 'Simulated' },
+    { name: 'GPS Module', detail: 'Location & speed', icon: 'navigation', value: 'Simulated' },
+    { name: 'Wireless Link', detail: 'Device to cloud', icon: 'wifi', value: 'Simulated' },
   ],
 };

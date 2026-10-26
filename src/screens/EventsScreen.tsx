@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, FlatList, Text, StyleSheet, RefreshControl, TouchableOpacity } from 'react-native';
 import { RoadSenseEvent } from '../types';
 import EventCard from '../components/EventCard';
-import { colors } from '../theme';
+import { Palette, useTheme } from '../theme';
 
 interface Props {
   events: RoadSenseEvent[];
@@ -21,6 +21,8 @@ const match = (f: Filter, s: number) =>
   f === 'all' || (f === 'high' && s >= 4) || (f === 'medium' && s === 3) || (f === 'low' && s <= 2);
 
 const EventsScreen: React.FC<Props> = ({ events, onOpenEvent }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -76,25 +78,26 @@ const EventsScreen: React.FC<Props> = ({ events, onOpenEvent }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  chips: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginRight: 8,
-  },
-  chipActive: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
-  chipText: { color: colors.muted, fontWeight: '600', fontSize: 13 },
-  chipTextActive: { color: colors.accent },
-  count: { marginLeft: 'auto', color: colors.muted, fontSize: 12.5 },
-  empty: { alignItems: 'center', marginTop: 60 },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  emptySub: { color: colors.muted, fontSize: 13, marginTop: 4 },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.bg },
+    chips: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 8,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+      marginRight: 8,
+    },
+    chipActive: { backgroundColor: c.accentSoft, borderColor: c.accent },
+    chipText: { color: c.muted, fontWeight: '500', fontSize: 13 },
+    chipTextActive: { color: c.accent, fontWeight: '600' },
+    count: { marginLeft: 'auto', color: c.muted, fontSize: 12.5 },
+    empty: { alignItems: 'center', marginTop: 60 },
+    emptyTitle: { color: c.text, fontSize: 16, fontWeight: '600' },
+    emptySub: { color: c.muted, fontSize: 13, marginTop: 4 },
+  });
 
 export default EventsScreen;

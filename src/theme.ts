@@ -1,32 +1,57 @@
-import { ViewStyle } from 'react-native';
+import { useColorScheme, ViewStyle } from 'react-native';
+import type { IconName } from './components/Icon';
 
-export const colors = {
-  bg: '#0A0E14',
-  surface: '#121821',
-  surfaceAlt: '#1A2330',
-  border: '#243042',
-  text: '#EAF0F7',
-  muted: '#8795A8',
-  accent: '#22D3A0',
-  accentSoft: 'rgba(34,211,160,0.14)',
-  blue: '#4C9AFF',
-  amber: '#FFB020',
-  red: '#FF4D5E',
-  green: '#2ED47A',
+const light = {
+  bg: '#F3F4F6',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F0F2F5',
+  border: '#E3E6EB',
+  text: '#12161C',
+  muted: '#667085',
+  accent: '#2457E6',
+  accentSoft: 'rgba(36,87,230,0.10)',
+  onAccent: '#FFFFFF',
+  green: '#12A150',
+  amber: '#D98A00',
+  red: '#D92D3A',
 };
 
-export const card: ViewStyle = {
-  backgroundColor: colors.surface,
-  borderRadius: 18,
+export type Palette = typeof light;
+
+const dark: Palette = {
+  bg: '#0E1114',
+  surface: '#161A1F',
+  surfaceAlt: '#1E242B',
+  border: '#2A313A',
+  text: '#E9EDF2',
+  muted: '#8B95A3',
+  accent: '#6C95FF',
+  accentSoft: 'rgba(108,149,255,0.16)',
+  onAccent: '#0B1020',
+  green: '#34C77B',
+  amber: '#F5A524',
+  red: '#F2555F',
+};
+
+// Follows the phone's system light/dark setting automatically
+export const useTheme = () => {
+  const scheme = useColorScheme();
+  const isDark = scheme === 'dark';
+  return { colors: isDark ? dark : light, isDark };
+};
+
+export const cardStyle = (c: Palette): ViewStyle => ({
+  backgroundColor: c.surface,
+  borderRadius: 14,
   borderWidth: 1,
-  borderColor: colors.border,
+  borderColor: c.border,
   padding: 16,
-};
+});
 
-export const severityColor = (s: number): string => {
-  if (s <= 2) return colors.green;
-  if (s === 3) return colors.amber;
-  return colors.red;
+export const severityColor = (s: number, c: Palette): string => {
+  if (s <= 2) return c.green;
+  if (s === 3) return c.amber;
+  return c.red;
 };
 
 export const severityLabel = (s: number): string =>
@@ -35,16 +60,16 @@ export const severityLabel = (s: number): string =>
 export const classLabel = (c: string): string =>
   c === 'none' ? 'Unidentified' : c.replace('-', ' ');
 
-export const classIcon = (c: string): string => {
+export const classIcon = (c: string): IconName => {
   switch (c) {
     case 'pedestrian':
-      return '🚶';
+      return 'user';
     case 'two-wheeler':
-      return '🏍️';
+      return 'bike';
     case 'vehicle':
-      return '🚗';
+      return 'car';
     default:
-      return '❓';
+      return 'help';
   }
 };
 

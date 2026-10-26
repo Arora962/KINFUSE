@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { RoadSenseEvent } from '../types';
-import { colors, severityColor, classLabel, timeAgo } from '../theme';
+import { Palette, useTheme, severityColor, classLabel, timeAgo } from '../theme';
 
 interface Props {
   events: RoadSenseEvent[];
@@ -10,6 +10,9 @@ interface Props {
 
 const buildHtml = (
   markers: { lat: number; lon: number; color: string; severity: number; label: string; ago: string }[],
+  isDark: boolean,
+  bg: string,
+  fg: string,
 ): string => `
 <!DOCTYPE html>
 <html>
@@ -17,11 +20,11 @@ const buildHtml = (
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    html, body, #map { height: 100%; margin: 0; padding: 0; background: #0A0E14; color: #8795A8; font-family: sans-serif; }
+    html, body, #map { height: 100%; margin: 0; padding: 0; background: ${bg}; color: ${fg}; font-family: sans-serif; }
     .rs-pin { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      color: #fff; font-weight: 700; font-size: 12px; border: 2px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.6); }
+      color: #fff; font-weight: 700; font-size: 12px; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,0.4); }
     .nomap { display:flex; height:100%; align-items:center; justify-content:center; text-align:center; padding:24px; }
-    .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }
+    ${isDark ? '.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }' : ''}
   </style>
 </head>
 <body>
@@ -29,7 +32,7 @@ const buildHtml = (
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     if (typeof L === 'undefined') {
-      document.body.innerHTML = '<div class="nomap">Map needs an internet connection.<br/>Connect to Wi-Fi / mobile data to see hotspots.</div>';
+      document.body.innerHTML = '<div class="nomap">Map needs an internet connection.<br/>Connect to Wi-Fi or mobile data to see hotspots.</div>';
     } else {
       const map = L.map('map', { zoomControl: false }).setView([12.9716, 77.5946], 12);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -58,6 +61,9 @@ const buildHtml = (
 `;
 
 const MapScreen: React.FC<Props> = ({ events }) => {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const located = events.filter((e) => e.location);
   const high = located.filter((e) => e.severity >= 4).length;
 
@@ -67,14 +73,24 @@ const MapScreen: React.FC<Props> = ({ events }) => {
         located.map((e) => ({
           lat: e.location!.lat,
           lon: e.location!.lon,
-          color: severityColor(e.severity),
+          color: severityColor(e.severity, colors),
           severity: e.severity,
           label: (e.place ? e.place + ' · ' : '') + classLabel(e.object_class),
           ago: timeAgo(e.timestamp),
         })),
+        isDark,
+        colors.bg,
+        colors.muted,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [events],
+    [events, isDark],
+  );
+
+  const Dot = ({ color, label }: { color: string; label: string }) => (
+    <View style={styles.dotRow}>
+      <View style={[styles.dot, { backgroundColor: color }]} />
+      <Text style={styles.dotLabel}>{label}</Text>
+    </View>
   );
 
   return (
@@ -95,48 +111,42 @@ const MapScreen: React.FC<Props> = ({ events }) => {
 
       <View style={styles.summary} pointerEvents="none">
         <Text style={styles.sumTitle}>{located.length} mapped near-misses</Text>
-        <Text style={styles.sumSub}>{high} high-severity hotspots detected</Text>
+        <Text style={styles.sumSub}>{high} high-severity hotspots</Text>
       </View>
     </View>
   );
 };
 
-const Dot: React.FC<{ color: string; label: string }> = ({ color, label }) => (
-  <View style={styles.dotRow}>
-    <View style={[styles.dot, { backgroundColor: color }]} />
-    <Text style={styles.dotLabel}>{label}</Text>
-  </View>
-);
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  map: { flex: 1, backgroundColor: colors.bg },
-  legend: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    backgroundColor: 'rgba(10,14,20,0.88)',
-    borderRadius: 12,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  dotRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 2 },
-  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
-  dotLabel: { color: colors.text, fontSize: 12 },
-  summary: {
-    position: 'absolute',
-    bottom: 14,
-    left: 14,
-    right: 14,
-    backgroundColor: 'rgba(10,14,20,0.9)',
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  sumTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  sumSub: { color: colors.muted, fontSize: 12.5, marginTop: 2 },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    map: { flex: 1, backgroundColor: c.bg },
+    legend: {
+      position: 'absolute',
+      top: 12,
+      right: 12,
+      backgroundColor: c.surface,
+      borderRadius: 10,
+      padding: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    dotRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 2 },
+    dot: { width: 9, height: 9, borderRadius: 5, marginRight: 8 },
+    dotLabel: { color: c.text, fontSize: 12 },
+    summary: {
+      position: 'absolute',
+      bottom: 14,
+      left: 14,
+      right: 14,
+      backgroundColor: c.surface,
+      borderRadius: 12,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    sumTitle: { color: c.text, fontSize: 15, fontWeight: '600' },
+    sumSub: { color: c.muted, fontSize: 12.5, marginTop: 2 },
+  });
 
 export default MapScreen;
