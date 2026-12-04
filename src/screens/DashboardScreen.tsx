@@ -73,7 +73,7 @@ const DashboardScreen: React.FC<Props> = ({ events, onSimulate, onOpenEvent, onS
       </View>
 
       <View style={styles.hero}>
-        <Text style={styles.heroLabel}>Road safety score</Text>
+        <Text style={styles.heroLabel}>Demo safety score</Text>
         <View style={styles.heroRow}>
           <Text style={[styles.heroScore, { color: scoreColor }]}>{score}</Text>
           <Text style={styles.heroMax}>/100</Text>
@@ -92,11 +92,11 @@ const DashboardScreen: React.FC<Props> = ({ events, onSimulate, onOpenEvent, onS
           />
         </View>
         <Text style={styles.heroSub}>
-          Based on {events.length} near-miss events on recent trips
+          Based on {events.length} sample near-miss events
         </Text>
       </View>
 
-      <Text style={styles.section}>Live sensors</Text>
+      <Text style={styles.section}>Simulated sensor readings</Text>
       <View style={styles.row}>
         <LiveTile label="Speed" value={live.speed.toFixed(0)} unit="km/h" color={colors.accent} />
         <LiveTile

@@ -110,7 +110,7 @@ const DeviceScreen: React.FC = () => {
         <Text style={styles.reconnectText}>Reconnect device</Text>
       </TouchableOpacity>
 
-      <Text style={styles.version}>RoadSense AI · v0.0.1</Text>
+      <Text style={styles.version}>KINFUSE · v0.0.1</Text>
     </ScrollView>
   );
 };

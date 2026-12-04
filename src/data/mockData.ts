@@ -72,8 +72,8 @@ export const MOCK_DEVICE: {
   lastSync: string;
   sensors: { name: string; detail: string; icon: IconName; value: string }[];
 } = {
-  name: 'RoadSense Node',
-  id: 'RS-001',
+  name: 'KINFUSE Node',
+  id: 'KF-001',
   battery: 87,
   lastSync: 'just now',
   sensors: [

@@ -13,11 +13,26 @@ import { MOCK_EVENTS, createSimulatedEvent } from '../data/mockData';
 import { Palette, useTheme } from '../theme';
 
 const TITLES: Record<Tab, { title: string; sub: string }> = {
-  home: { title: 'RoadSense AI', sub: 'Near-miss detection' },
-  map: { title: 'Hotspot map', sub: 'Where near-misses happen' },
-  events: { title: 'Recent events', sub: 'Detected by your device' },
-  insights: { title: 'Insights', sub: 'Trends and analytics' },
-  device: { title: 'My device', sub: 'Sensors and settings' },
+  home: {
+    title: 'KINFUSE',
+    sub: 'Intelligent edge safety',
+  },
+  map: {
+    title: 'Hazard map',
+    sub: 'Near-miss event locations',
+  },
+  events: {
+    title: 'Recent events',
+    sub: 'Near-miss event records',
+  },
+  insights: {
+    title: 'Insights',
+    sub: 'Trends and analytics',
+  },
+  device: {
+    title: 'My device',
+    sub: 'Sensors and settings',
+  },
 };
 
 const HomeScreen: React.FC = () => {
